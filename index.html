@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <title>Sistem Pengurusan Gerai</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    input, select, button {
+      width: 100%; padding: 10px; margin: 5px 0;
+    }
+    .gerai {
+      border: 1px solid #ccc;
+      padding: 10px;
+      margin-top: 10px;
+    }
+    .btn-group button {
+      width: 32%;
+      display: inline-block;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>Sistem Pengurusan Gerai</h2>
+
+<!-- INPUT DATA -->
+<h3>Tambah Gerai</h3>
+<input id="no" placeholder="No Gerai">
+<input id="lokasi" placeholder="Lokasi">
+
+<select id="status">
+  <option value="Kosong">Kosong</option>
+  <option value="Beroperasi">Beroperasi (Ada Penyewa)</option>
+</select>
+
+<button onclick="simpan()">Simpan Data</button>
+
+<hr>
+
+<!-- IMPORT / EXPORT -->
+<h3>Import / Export</h3>
+<input type="file" accept=".csv" onchange="importCSV(event)">
+<button onclick="exportCSV()">Export Excel (CSV)</button>
+<button onclick="exportPDF()">Export PDF</button>
+
+<hr>
+
+<!-- FILTER BUTTON -->
+<h3>Senarai Gerai</h3>
+<div class="btn-group">
+  <button onclick="paparSemua()">Semua</button>
+  <button onclick="paparBeroperasi()">Ada Penyewa</button>
+  <button onclick="paparKosong()">Kosong</button>
+</div>
+
+<div id="output"></div>
+
+<script>
+  let gerai = JSON.parse(localStorage.getItem("gerai")) || [];
+
+  paparSemua();
+
+  function simpan() {
+    const no = document.getElementById("no").value;
+    const lokasi = document.getElementById("lokasi").value;
+    const status = document.getElementById("status").value;
+
+    if (!no || !lokasi) {
+      alert("Sila lengkapkan maklumat");
+      return;
+    }
+
+    gerai.push({ no, lokasi, status });
+    localStorage.setItem("gerai", JSON.stringify(gerai));
+
+    document.getElementById("no").value = "";
+    document.getElementById("lokasi").value = "";
+
+    paparSemua();
+  }
+
+  function paparSemua() {
+    paparData(gerai);
+  }
+
+  function paparKosong() {
+    const kosong = gerai.filter(g => g.status === "Kosong");
+    paparData(kosong);
+  }
+
+  function paparBeroperasi() {
+    const beroperasi = gerai.filter(g => g.status === "Beroperasi");
+    paparData(beroperasi);
+  }
+
+  function paparData(senarai) {
+    const output = document.getElementById("output");
+    output.innerHTML = "";
+
+    if (senarai.length === 0) {
+      output.innerHTML = "<p>Tiada data.</p>";
+      return;
+    }
+
+    senarai.forEach(g => {
+      output.innerHTML += `
+        <div class="gerai">
+          <strong>No Gerai:</strong> ${g.no}<br>
+          <strong>Lokasi:</strong> ${g.lokasi}<br>
+          <strong>Status:</strong> ${g.status}
+        </div>
+      `;
+    });
+  }
+
+  // ===== IMPORT CSV =====
+  function importCSV(event) {
+    const file = event.target.files[0];
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+      const lines = e.target.result.split("\n");
+
+      lines.slice(1).forEach(line => {
+        const [no, lokasi, status] = line.split(",");
+        if (no && lokasi && status) {
+          gerai.push({
+            no: no.trim(),
+            lokasi: lokasi.trim(),
+            status: status.trim()
+          });
+        }
+      });
+
+      localStorage.setItem("gerai", JSON.stringify(gerai));
+      paparSemua();
+    };
+
+    reader.readAsText(file);
+  }
+
+  // ===== EXPORT CSV =====
+  function exportCSV() {
+    let csv = "No Gerai,Lokasi,Status\n";
+    gerai.forEach(g => {
+      csv += `${g.no},${g.lokasi},${g.status}\n`;
+    });
+
+    const blob = new Blob([csv], { type: "text/csv" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "senarai_gerai.csv";
+    link.click();
+  }
+
+  // ===== EXPORT PDF =====
+  function exportPDF() {
+    window.print();
+  }
+</script>
+
+</body>
+</html>
